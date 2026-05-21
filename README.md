@@ -1,3 +1,6 @@
+app link :-  https://encryptsec.netlify.app/
+
+
 # Secure File Transfer Challenge
 
 This repository contains a complete solution for the Secure File Transfer Challenge. The project allows users to encrypt a file, securely transfer it between two devices using an IP-based communication method (TCP sockets), and decrypt it on the receiving device. 
