@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SecureTransfer — AES-256 Encrypted File Transfer</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#050008;--surface:#111827;--card:#1a2236;--border:#1e2d47;
+  --accent:#3b82f6;--accent2:#8b5cf6;--green:#10b981;--red:#ef4444;
+  --yellow:#f59e0b;--text:#e2e8f0;--muted:#94a3b8;--font:'Inter',sans-serif;
+  --mono:'JetBrains Mono',monospace;
+}
+body{background:#050008;color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden}
+
+/* Container — centered overlay on top of the 3D robot */
+.container{
+  max-width:1100px;
+  margin:0 auto;
+  padding:30px 24px;
+  position:relative;z-index:3;
+}
+
+/* Header */
+header{text-align:center;margin-bottom:24px}
+.logo{display:inline-flex;align-items:center;gap:12px;margin-bottom:12px}
+.logo-icon{width:44px;height:44px;border-radius:12px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;font-size:20px;
+  box-shadow:0 0 30px rgba(59,130,246,.3)}
+h1{font-size:1.8rem;font-weight:700;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.subtitle{color:var(--muted);margin-top:4px;font-size:.88rem}
+.badge{display:inline-flex;align-items:center;gap:6px;background:rgba(16,185,129,.1);
+  border:1px solid rgba(16,185,129,.3);color:var(--green);
+  border-radius:999px;padding:4px 12px;font-size:.75rem;font-weight:500;margin-top:8px}
+
+/* Grid */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
+
+/* Card — transparent (NO blur), robot is sharp and clear behind */
+.card{
+  background:rgba(8, 2, 22, 0.4);
+  border:1px solid rgba(150,60,255,0.3);
+  border-radius:16px;padding:22px;
+  transition:border-color .4s,box-shadow .4s,transform .3s;
+  box-shadow:0 0 20px rgba(100,0,255,0.1), 0 8px 32px rgba(0,0,0,0.5);
+  position:relative;z-index:2;
+}
+.card:hover{
+  border-color:rgba(200,100,255,.7);
+  box-shadow:0 0 30px rgba(140,0,255,0.25), 0 14px 40px rgba(0,0,0,0.4);
+  transform:translateY(-2px);
+}
+.card-header{display:flex;align-items:center;gap:10px;margin-bottom:20px}
+.card-icon{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.card-icon.send{background:rgba(59,130,246,.15)}
+.card-icon.recv{background:rgba(139,92,246,.15)}
+.card-title{font-size:1rem;font-weight:600}
+.card-sub{font-size:.78rem;color:var(--muted)}
+
+/* Form elements */
+label{display:block;font-size:.78rem;font-weight:500;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.05em}
+input[type=text],input[type=password],input[type=number]{
+  width:100%;background:rgba(255,255,255,.05);border:1px solid var(--border);
+  border-radius:8px;padding:9px 12px;color:var(--text);font-family:var(--font);
+  font-size:.85rem;outline:none;transition:.2s}
+input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(59,130,246,.15)}
+.form-group{margin-bottom:12px}
+.row{display:grid;grid-template-columns:1fr auto;gap:10px}
+
+/* Drop zone */
+.dropzone{border:2px dashed var(--border);border-radius:12px;padding:22px;text-align:center;
+  cursor:pointer;transition:.2s;position:relative;margin-bottom:14px}
+.dropzone:hover,.dropzone.dragover{border-color:var(--accent);background:rgba(59,130,246,.05)}
+.dropzone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.dropzone-icon{font-size:24px;margin-bottom:6px}
+.dropzone-text{color:var(--muted);font-size:.82rem}
+.dropzone-name{color:var(--accent);font-size:.85rem;font-weight:500;margin-top:6px;word-break:break-all}
+
+/* Buttons */
+.btn{width:100%;padding:10px;border:none;border-radius:10px;font-family:var(--font);
+  font-size:.9rem;font-weight:600;cursor:pointer;transition:.2s;display:flex;
+  align-items:center;justify-content:center;gap:8px}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#2563eb);color:#fff}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(59,130,246,.3)}
+.btn-purple{background:linear-gradient(135deg,var(--accent2),#7c3aed);color:#fff}
+.btn-purple:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(139,92,246,.3)}
+.btn-green{background:linear-gradient(135deg,var(--green),#059669);color:#fff}
+.btn-green:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(16,185,129,.3)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none !important;box-shadow:none !important}
+.btn-sm{width:auto;padding:8px 16px;font-size:.82rem}
+
+/* Progress */
+.progress-wrap{margin-top:12px;display:none}
+.progress-wrap.visible{display:block}
+.progress-bar-bg{background:rgba(255,255,255,.06);border-radius:999px;height:6px;overflow:hidden}
+.progress-bar{height:100%;border-radius:999px;transition:width .3s;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));width:0}
+.progress-info{display:flex;justify-content:space-between;margin-top:6px;font-size:.78rem;color:var(--muted)}
+.status-msg{
+  /* Badges */
+  .badge{display:inline-block;padding:4px 10px;border-radius:20px;background:rgba(255,255,255,.1);font-size:12px;font-weight:600;letter-spacing:0.5px}
+
+  /* History List Custom Scrollbar */
+  #historyList::-webkit-scrollbar { width: 6px; }
+  #historyList::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+ margin-top:8px;font-size:.82rem;padding:8px 12px;border-radius:8px;
+  background:rgba(255,255,255,.04);border-left:3px solid var(--accent);line-height:1.5}
+.status-msg.success{border-color:var(--green);color:var(--green)}
+.status-msg.error{border-color:var(--red);color:var(--red)}
+
+/* Hash display */
+.hash-box{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:8px;
+  padding:8px 12px;margin-top:10px;display:none}
+.hash-box.visible{display:block}
+.hash-label{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
+.hash-val{font-family:var(--mono);font-size:.72rem;color:var(--accent);word-break:break-all}
+.integrity-badge{display:inline-flex;align-items:center;gap:4px;border-radius:6px;
+  padding:3px 8px;font-size:.72rem;font-weight:600;margin-top:4px}
+.integrity-badge.ok{background:rgba(16,185,129,.15);color:var(--green)}
+.integrity-badge.fail{background:rgba(239,68,68,.15);color:var(--red)}
+
+/* Log panel — transparent (NO blur) */
+.log-panel{
+  background:rgba(8, 2, 22, 0.4);
+  border:1px solid rgba(150,60,255,0.3);
+  border-radius:16px;padding:18px;margin-top:16px;
+  box-shadow:0 0 20px rgba(100,0,255,0.1), 0 8px 32px rgba(0,0,0,0.5);
+  position:relative;z-index:2;
+}
+.log-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.log-title{font-size:.9rem;font-weight:600;display:flex;align-items:center;gap:8px}
+.log-dot{width:8px;height:8px;border-radius:50%;background:var(--green);
+  animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.log-clear{background:none;border:1px solid var(--border);color:var(--muted);
+  border-radius:6px;padding:4px 10px;font-size:.75rem;cursor:pointer;transition:.2s}
+.log-clear:hover{border-color:var(--red);color:var(--red)}
+.log-body{background:rgba(0,0,0,.3);border-radius:8px;padding:10px;height:110px;
+  overflow-y:auto;font-family:var(--mono);font-size:.75rem;line-height:1.8}
+.log-body::-webkit-scrollbar{width:4px}
+.log-body::-webkit-scrollbar-track{background:transparent}
+.log-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.log-entry{color:var(--muted)}
+.log-entry span{color:var(--accent)}
+
+/* Download section */
+.download-section{margin-top:12px;display:none}
+.download-section.visible{display:block}
+
+/* Divider */
+.divider{border:none;border-top:1px solid var(--border);margin:14px 0}
+
+/* Spinner */
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.3);
+  border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+
+/* Animated purple glow on focused inputs */
+input:focus{
+  border-color:rgba(140,60,255,0.6);
+  box-shadow:0 0 15px rgba(140,60,255,0.2), 0 0 0 3px rgba(100,40,255,0.1);
+}
+
+/* Smooth entrance animation for cards */
+@keyframes fadeSlideUp {
+  from { opacity:0; transform:translateY(20px); }
+  to { opacity:1; transform:translateY(0); }
+}
+.card { animation: fadeSlideUp 0.6s ease-out both; }
+.card:nth-child(2) { animation-delay: 0.15s; }
+.log-panel { animation: fadeSlideUp 0.6s ease-out 0.3s both; }
+header { animation: fadeSlideUp 0.5s ease-out both; }
+
+/* Glowing dropzone */
+.dropzone { transition: border-color .3s, box-shadow .3s; }
+.dropzone:hover, .dropzone.dragover {
+  border-color:rgba(140,60,255,0.5);
+  box-shadow:0 0 20px rgba(140,60,255,0.15);
+  background:rgba(100,40,255,0.04);
+}
+
+/* Button glow on hover */
+.btn-primary:hover { box-shadow:0 0 25px rgba(59,130,246,.4), 0 8px 20px rgba(59,130,246,.2); }
+.btn-purple:hover { box-shadow:0 0 25px rgba(139,92,246,.4), 0 8px 20px rgba(139,92,246,.2); }
+.btn-green:hover { box-shadow:0 0 25px rgba(16,185,129,.4), 0 8px 20px rgba(16,185,129,.2); }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     3D ROBOT BACKGROUND — Full viewport, matches Spline reference
+     ═══════════════════════════════════════════════════════════════════ -->
+<canvas id="bg3d" style="position:fixed;inset:0;z-index:0;width:100%;height:100%;display:block;"></canvas>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+<script>
+(function(){
+  const canvas = document.getElementById('bg3d');
+  const W = window.innerWidth, H = window.innerHeight;
+
+  // ── Renderer ──
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:false});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(W, H);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // No tone mapping — keeps colors bright and true
+  renderer.toneMapping = THREE.NoToneMapping;
+
+  // ── Scene ──
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x050008);
+  scene.fog = new THREE.FogExp2(0x050008, 0.04); // Fades grid and particles into dark abyss
+
+  // ── Camera — 3/4 elevated angle, pulled back to see FULL robot + floor glow ──
+  const camera = new THREE.PerspectiveCamera(36, W/H, 0.1, 100);
+  camera.position.set(3.5, 3.5, 11);
+  camera.lookAt(0, 0.2, 0);
+
+  // ══════════════════════════════════════════════════════════════════
+  //  LIGHTS — multi-light setup for proper 3D depth & pink floor
+  // ══════════════════════════════════════════════════════════════════
+
+  // Ambient base — brighter so robot is always visible
+  scene.add(new THREE.AmbientLight(0x332244, 3.0));
+
+  // Hemisphere: sky=cool purple, ground=hot pink
+  scene.add(new THREE.HemisphereLight(0x6644cc, 0xff1166, 1.2));
+
+  // Key light — top-left purple spotlight, casts shadows
+  const keyL = new THREE.SpotLight(0x9944ff, 8, 30, Math.PI/4, 0.5, 1);
+  keyL.position.set(-4, 8, 5);
+  keyL.castShadow = true;
+  keyL.shadow.mapSize.set(1024, 1024);
+  scene.add(keyL);
+
+  // STRONG white directional light from top-right — makes cube faces clearly different brightnesses
+  const topLight = new THREE.DirectionalLight(0xccbbff, 1.5);
+  topLight.position.set(3, 6, 4);
+  topLight.castShadow = true;
+  scene.add(topLight);
+
+  // HOT PINK spotlight — creates the big magenta pool on the floor
+  const pinkL = new THREE.SpotLight(0xff1166, 25, 25, Math.PI/3, 0.5, 1);
+  pinkL.position.set(0, 0, 6);
+  pinkL.target.position.set(0, -2.5, 0);
+  scene.add(pinkL);
+  scene.add(pinkL.target);
+
+  // Secondary pink from below-behind (catches underside of cube)
+  const pinkL2 = new THREE.PointLight(0xff2288, 8, 15);
+  pinkL2.position.set(-1, -2, -2);
+  scene.add(pinkL2);
+
+  // Fill from right — gives 3D depth to cube faces
+  const fillR = new THREE.PointLight(0x8866dd, 4, 20);
+  fillR.position.set(5, 1, 3);
+  scene.add(fillR);
+
+  // Rim light from behind-left for edge definition
+  const rimL = new THREE.PointLight(0x6600cc, 5, 15);
+  rimL.position.set(-4, 3, -4);
+  scene.add(rimL);
+
+  // ══════════════════════════════════════════════════════════════════
+  //  MATERIALS — BRIGHT enough to be clearly visible
+  // ══════════════════════════════════════════════════════════════════
+
+  // Dark glossy metal — visible dark blue-gray (NOT near-black)
+  const darkMetal = new THREE.MeshPhongMaterial({
+    color: 0x2a2a40, specular: 0xccccff, shininess: 90
+  });
+
+  // Neck metal — slightly shinier
+  const neckMetal = new THREE.MeshPhongMaterial({
+    color: 0x222238, specular: 0xbbaaee, shininess: 120
+  });
+
+  // Purple face panel — bright glowing screen
+  const headFaceMat = new THREE.MeshPhongMaterial({
+    color: 0x6600ee, emissive: 0x5500cc, emissiveIntensity: 1.2,
+    shininess: 140, specular: 0xccaaff
+  });
+
+  // Bright magenta border — strong constant glow
+  const borderMat = new THREE.MeshBasicMaterial({color: 0xff22ff});
+
+  // White glowing eyes
+  const eyeMat = new THREE.MeshPhongMaterial({
+    color: 0xffffff, emissive: 0xeeeeee, emissiveIntensity: 0.8, shininess: 30
+  });
+  const eyeSocketMat = new THREE.MeshBasicMaterial({color: 0x0a0018});
+
+  // Glossy floor — catches the pink spotlight
+  const floorMat = new THREE.MeshPhongMaterial({
+    color: 0x0c001a, specular: 0xff4499, shininess: 50
+  });
+
+  // ══════════════════════════════════════════════════════════════════
+  //  FLOOR + PEDESTAL
+  // ══════════════════════════════════════════════════════════════════
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -2.5;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  // ── Neon Grid ──
+  const grid = new THREE.GridHelper(40, 40, 0xff00ff, 0x4400aa);
+  grid.position.y = -2.49;
+  scene.add(grid);
+
+  // ── Data Particles ──
+  const pCount = 400;
+  const pGeo = new THREE.BufferGeometry();
+  const pPos = new Float32Array(pCount * 3);
+  const pVel = [];
+  for(let i=0; i<pCount; i++) {
+    pPos[i*3] = (Math.random() - 0.5) * 20;
+    pPos[i*3+1] = (Math.random() - 0.5) * 15;
+    pPos[i*3+2] = (Math.random() - 0.5) * 15 - 2;
+    pVel.push({
+      y: 0.01 + Math.random() * 0.03,
+      x: (Math.random() - 0.5) * 0.01,
+      z: (Math.random() - 0.5) * 0.01
+    });
+  }
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+  const pMat = new THREE.PointsMaterial({
+    color: 0x88bbff, size: 0.06, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending
+  });
+  const particles = new THREE.Points(pGeo, pMat);
+  scene.add(particles);
+
+  // Pedestal — a glowing platform the robot stands on
+  const pedestalMat = new THREE.MeshPhongMaterial({
+    color: 0x1a1a30, specular: 0xaa88ff, shininess: 60,
+    emissive: 0x220044, emissiveIntensity: 0.3
+  });
+  const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.5, 0.3, 32), pedestalMat);
+  pedestal.position.y = -2.35;
+  pedestal.receiveShadow = true;
+  pedestal.castShadow = true;
+  scene.add(pedestal);
+  // Pedestal rim glow
+  const rimGlowMat = new THREE.MeshBasicMaterial({color: 0x8800ff, transparent: true, opacity: 0.4});
+  const pedestalRim = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.04, 8, 48), rimGlowMat);
+  pedestalRim.rotation.x = -Math.PI / 2;
+  pedestalRim.position.y = -2.2;
+  scene.add(pedestalRim);
+
+  // ══════════════════════════════════════════════════════════════════
+  //  ROBOT — cube base + compact neck + rounded head + arms
+  // ══════════════════════════════════════════════════════════════════
+  const robot = new THREE.Group();
+  scene.add(robot);
+  robot.position.set(0, 0, 0);
+  robot.scale.set(0.72, 0.72, 0.72);
+
+  // Helper: creates a box with smooth rounded edges
+  function makeRoundedBox(w, h, d, radius, segs) {
+    const g = new THREE.BoxGeometry(w, h, d, segs, segs, segs);
+    const pos = g.attributes.position;
+    const v = new THREE.Vector3();
+    const hw = w/2 - radius, hh = h/2 - radius, hd = d/2 - radius;
+    for (let i = 0; i < pos.count; i++) {
+      v.set(pos.getX(i), pos.getY(i), pos.getZ(i));
+      const cx = Math.max(-hw, Math.min(hw, v.x));
+      const cy = Math.max(-hh, Math.min(hh, v.y));
+      const cz = Math.max(-hd, Math.min(hd, v.z));
+      const dx = v.x - cx, dy = v.y - cy, dz = v.z - cz;
+      const len = Math.sqrt(dx*dx + dy*dy + dz*dz);
+      if (len > 0.001) {
+        const s = radius / len;
+        v.set(cx + dx*s, cy + dy*s, cz + dz*s);
+      }
+      pos.setXYZ(i, v.x, v.y, v.z);
+    }
+    g.computeVertexNormals();
+    return g;
+  }
+
+  // ── BASE CUBE (smaller, matching reference) ──
+  const cubeGeo = makeRoundedBox(1.8, 1.8, 1.8, 0.12, 8);
+  const cube = new THREE.Mesh(cubeGeo, darkMetal);
+  cube.position.y = -0.8;
+  cube.castShadow = true;
+  cube.receiveShadow = true;
+  cube.rotation.y = 0.3;
+  robot.add(cube);
+
+  // Edge highlights
+  const edgeGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(1.82, 1.82, 1.82));
+  const edgeMat = new THREE.LineBasicMaterial({color: 0x332255, linewidth: 1});
+  const cubeEdges = new THREE.LineSegments(edgeGeo, edgeMat);
+  cubeEdges.position.copy(cube.position);
+  cubeEdges.rotation.copy(cube.rotation);
+  robot.add(cubeEdges);
+
+  // ── NECK (compact, matches reference — short tapered cone + ball) ──
+  // Bottom cone (wider at base, sits on top of cube)
+  const neck1 = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, 0.2, 20), neckMetal);
+  neck1.position.y = 0.22;
+  neck1.castShadow = true;
+  robot.add(neck1);
+
+  // Neck ball joint
+  const neckBall = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 20), neckMetal);
+  neckBall.position.y = 0.40;
+  neckBall.castShadow = true;
+  robot.add(neckBall);
+
+  // Top cone (narrow, connects to head)
+  const neck2 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.15, 20), neckMetal);
+  neck2.position.y = 0.54;
+  neck2.castShadow = true;
+  robot.add(neck2);
+
+  // ── HEAD GROUP (tracks cursor) ──
+  const headG = new THREE.Group();
+  headG.position.y = 1.0;
+  robot.add(headG);
+
+  // Head shell — rounded box for soft edges
+  const headGeo = makeRoundedBox(2.0, 1.1, 0.85, 0.12, 8);
+  const headShell = new THREE.Mesh(headGeo, darkMetal);
+  headShell.castShadow = true;
+  headG.add(headShell);
+
+  // Purple glowing face panel
+  const facePanel = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.85), headFaceMat);
+  facePanel.position.z = 0.431;
+  headG.add(facePanel);
+
+  // Glowing magenta border (4 bars)
+  function addBorder(w, h, d, x, y, z) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), borderMat);
+    bar.position.set(x, y, z);
+    headG.add(bar);
+  }
+  addBorder(1.88, 0.06, 0.07, 0,  0.47, 0.43);   // top
+  addBorder(1.88, 0.06, 0.07, 0, -0.47, 0.43);   // bottom
+  addBorder(0.06, 1.0, 0.07, -0.91, 0, 0.43);    // left
+  addBorder(0.06, 1.0, 0.07,  0.91, 0, 0.43);    // right
+
+  // Ear nub on right side
+  const earNub = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.26, 0.14), darkMetal);
+  earNub.position.set(1.06, 0, 0);
+  headG.add(earNub);
+
+  // Antenna with glowing ball tip
+  const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.22, 8), darkMetal);
+  antenna.position.set(0.45, 0.65, 0);
+  headG.add(antenna);
+  const antennaBallMat = new THREE.MeshBasicMaterial({color: 0xff44aa});
+  const antennaBall = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 16), antennaBallMat);
+  antennaBall.position.set(0.45, 0.80, 0);
+  headG.add(antennaBall);
+
+  // ── EYES — cute big round glowing spheres ──
+  const eyes = [];
+  function addEye(xPos) {
+    const socket = new THREE.Mesh(new THREE.CircleGeometry(0.22, 32), eyeSocketMat);
+    socket.position.set(xPos, 0.06, 0.435);
+    headG.add(socket);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.22, 32, 32), eyeMat);
+    eye.position.set(xPos, 0.06, 0.46);
+    eye.castShadow = true;
+    headG.add(eye);
+    eyes.push(eye);
+    // Tiny pupil highlight
+    const pupilMat = new THREE.MeshBasicMaterial({color: 0xffffff});
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 16), pupilMat);
+    pupil.position.set(xPos + 0.06, 0.12, 0.50);
+    headG.add(pupil);
+    eyes.push(pupil); // scale pupils too so they squash with eyes
+  }
+  addEye(-0.42);
+  addEye(0.42);
+
+  // ── CUTE CHEEK BLUSH ──
+  const blushMat = new THREE.MeshBasicMaterial({color: 0xff4488, transparent: true, opacity: 0.35});
+  function addCheek(xPos) {
+    const cheek = new THREE.Mesh(new THREE.CircleGeometry(0.12, 24), blushMat);
+    cheek.position.set(xPos, -0.18, 0.436);
+    headG.add(cheek);
+  }
+  addCheek(-0.62);
+  addCheek(0.62);
+
+  // ══════════════════════════════════════════════════════════════════
+  //  ARMS — shoulder ball + upper arm + elbow + forearm + hand
+  // ══════════════════════════════════════════════════════════════════
+  const armMat = neckMetal;
+  const handMat = new THREE.MeshPhongMaterial({
+    color: 0x2a2a44, specular: 0xbbbbff, shininess: 100
+  });
+
+  function createArm(side) {
+    const armGroup = new THREE.Group();
+    armGroup.position.set(side * 1.05, -0.15, 0);  // adjusted for smaller body
+
+    // Shoulder ball
+    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.15, 20, 20), armMat);
+    shoulder.castShadow = true;
+    armGroup.add(shoulder);
+
+    // Upper arm
+    const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 0.55, 16), armMat);
+    upperArm.position.y = -0.38;
+    upperArm.castShadow = true;
+    armGroup.add(upperArm);
+
+    // Elbow ball
+    const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 16), armMat);
+    elbow.position.y = -0.68;
+    elbow.castShadow = true;
+    armGroup.add(elbow);
+
+    // Forearm
+    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.45, 16), armMat);
+    forearm.position.y = -0.95;
+    forearm.castShadow = true;
+    armGroup.add(forearm);
+
+    // Cute round hand
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 20), handMat);
+    hand.position.y = -1.22;
+    hand.castShadow = true;
+    armGroup.add(hand);
+
+    // Fingers (3 tiny bumps)
+    for (let i = -1; i <= 1; i++) {
+      const finger = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 12), handMat);
+      finger.position.set(i * 0.06, -1.34, 0.03);
+      armGroup.add(finger);
+    }
+
+    robot.add(armGroup);
+    return armGroup;
+  }
+
+  const leftArm = createArm(-1);
+  const rightArm = createArm(1);
+
+  // ══════════════════════════════════════════════════════════════════
+  //  STATE & MOUSE TRACKING
+  // ══════════════════════════════════════════════════════════════════
+  window.robotState = 'tracking'; // 'tracking', 'idle', 'sending', 'receiving', 'success', 'error'
+  let idleTimer = 0;
+  let targetRotY = 0, targetRotX = 0;
+  let currentRotY = 0, currentRotX = 0;
+
+  document.addEventListener('mousemove', e => {
+    idleTimer = 0;
+    if (window.robotState === 'idle') window.robotState = 'tracking';
+    if (window.robotState !== 'tracking') return; // only track if tracking
+
+    // Left/right rotation
+    targetRotY = ((e.clientX / window.innerWidth) - 0.5) * 1.2;
+    // Up/down rotation
+    targetRotX = ((e.clientY / window.innerHeight) - 0.5) * 0.7;
+  });
+
+  // ══════════════════════════════════════════════════════════════════
+  //  ANIMATION LOOP
+  // ══════════════════════════════════════════════════════════════════
+  let time = 0;
+  (function animate() {
+    requestAnimationFrame(animate);
+    time += 0.016;
+    idleTimer += 0.016;
+
+    if (idleTimer > 7.0 && window.robotState === 'tracking') {
+      window.robotState = 'idle';
+    }
+
+    // State Variables
+    let eyeScaleY = 1.0;
+    let faceEmissive = 0.7 + Math.sin(time * 2.0) * 0.3;
+    let armZBase = 0.1, armXBase = 0.08, armSpeed = 1.2, armAmp = 0.15;
+    let jumpY = 0;
+
+    // Apply State Logic
+    if (window.robotState === 'idle') {
+      eyeScaleY = 0.15; // sleepy thin lines
+      faceEmissive = 0.2; // dim screen
+      targetRotX = 0.4; // head droops
+      targetRotY = Math.sin(time * 0.5) * 0.4; // gentle looking around
+      armSpeed = 0.3; armAmp = 0.05; // very slow arms
+    } 
+    else if (window.robotState === 'sending') {
+      targetRotX = -0.3; // look up
+      targetRotY = 0;
+      armSpeed = 8.0; armAmp = 0.5; armZBase = 0.4; // frantic arms
+      faceEmissive = 1.5 + Math.sin(time * 15.0) * 0.5; // flashing face
+    } 
+    else if (window.robotState === 'receiving') {
+      targetRotX = -0.1;
+      targetRotY = 0;
+      leftArm.rotation.z = 1.0; rightArm.rotation.z = -1.0; // arms wide open catch
+      leftArm.rotation.x = -0.5; rightArm.rotation.x = -0.5;
+      antennaBallMat.color.setHex(0x00ff44); // radar green
+    } 
+    else if (window.robotState === 'success') {
+      jumpY = Math.abs(Math.sin(time * 5.0)) * 0.4; // happy jumping
+      targetRotX = -0.2;
+      targetRotY = Math.sin(time * 8.0) * 0.4; // happy wiggle
+      armSpeed = 6.0; armAmp = 0.4; armZBase = 0.5; // cheer arms
+    } 
+    else if (window.robotState === 'error') {
+      targetRotY = Math.sin(time * 20.0) * 0.5; // violent head shake
+      targetRotX = 0;
+      eyeMat.color.setHex(0xff0000); eyeMat.emissive.setHex(0xff0000); // red eyes
+      faceEmissive = 1.5;
+    } 
+    else {
+      // tracking / normal
+      eyeMat.color.setHex(0xffffff); eyeMat.emissive.setHex(0xeeeeee);
+      antennaBallMat.color.setHSL(0.9 + Math.sin(time * 2) * 0.05, 1, 0.6 + Math.sin(time * 3) * 0.1);
+    }
+
+    // Apply eye squash
+    eyes.forEach(e => {
+      e.scale.y += (eyeScaleY - e.scale.y) * 0.2;
+    });
+
+    // Smooth head tracking
+    currentRotY += (targetRotY - currentRotY) * 0.08;
+    currentRotX += (targetRotX - currentRotX) * 0.08;
+    headG.rotation.y = currentRotY;
+    headG.rotation.x = currentRotX;
+
+    // Gentle floating + jump logic
+    robot.position.y = Math.sin(time * 0.8) * 0.1 + jumpY;
+
+    // Subtle cube wobble
+    cube.rotation.y = 0.3 + Math.sin(time * 0.3) * 0.03;
+    cubeEdges.rotation.y = cube.rotation.y;
+
+    // Arm waving
+    if (window.robotState !== 'receiving') {
+      leftArm.rotation.z = Math.sin(time * armSpeed) * armAmp + armZBase;
+      leftArm.rotation.x = Math.sin(time * armSpeed * 0.8 + 1) * armXBase;
+      rightArm.rotation.z = Math.sin(time * armSpeed + Math.PI) * armAmp - armZBase;
+      rightArm.rotation.x = Math.sin(time * armSpeed * 0.8 + 2) * armXBase;
+    }
+
+    // Glow pulses
+    rimGlowMat.opacity = 0.3 + Math.sin(time * 1.5) * 0.15;
+    pinkL.intensity = 15 + Math.sin(time * 1.5) * 4;
+    headFaceMat.emissiveIntensity = faceEmissive;
+
+    // ── Particle Animation ──
+    const positions = particles.geometry.attributes.position.array;
+    let speedMult = 1.0;
+    if (window.robotState === 'sending') speedMult = 12.0;
+    else if (window.robotState === 'receiving') speedMult = -8.0; // fall down like rain
+    
+    for(let i=0; i<pCount; i++) {
+      positions[i*3+1] += pVel[i].y * speedMult;
+      positions[i*3] += pVel[i].x * Math.abs(speedMult) + Math.sin(time*2 + i)*0.01;
+      positions[i*3+2] += pVel[i].z * Math.abs(speedMult) + Math.cos(time*2 + i)*0.01;
+      
+      // Wrap around Y axis
+      if (positions[i*3+1] > 10) {
+        positions[i*3+1] = -2.5;
+        positions[i*3] = (Math.random() - 0.5) * 20;
+      } else if (positions[i*3+1] < -2.5) {
+        positions[i*3+1] = 10;
+        positions[i*3] = (Math.random() - 0.5) * 20;
+      }
+    }
+    particles.geometry.attributes.position.needsUpdate = true;
+
+    renderer.render(scene, camera);
+  })();
+
+  // Handle window resize
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+})();
+</script>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     UI OVERLAY — transparent cards floating on top of the 3D robot
+     ═══════════════════════════════════════════════════════════════════ -->
+<div class="container">
+
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🔐</div>
+      <h1>SecureTransfer</h1>
+    </div>
+    <p class="subtitle">AES-256-GCM encrypted file transfer over TCP/IP</p>
+    <div class="badge">🛡️ AES-256-GCM &nbsp;|&nbsp; PBKDF2-SHA256 &nbsp;|&nbsp; SHA-256 Integrity</div>
+  </header>
+
+  <div class="grid">
+
+    <!-- SEND PANEL -->
+    <div class="card" id="sendCard">
+      <div class="card-header">
+        <div class="card-icon send">📤</div>
+        <div>
+          <div class="card-title">Send File</div>
+          <div class="card-sub">Encrypt &amp; transmit over IP</div>
+        </div>
+      </div>
+
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="fileInput" onchange="onFileSelected(this)"/>
+        <div class="dropzone-icon">📁</div>
+        <div class="dropzone-text">Drag &amp; drop a file, or click to browse</div>
+        <div class="dropzone-name" id="fileName"></div>
+      </div>
+
+      <div class="form-group">
+        <label>Encryption Password</label>
+        <input type="password" id="sendPass" placeholder="Enter a strong password"/>
+      </div>
+
+      <div class="form-group">
+        <label>
+          Receiver IP Address 
+          <button class="btn btn-purple btn-sm" onclick="showQR()" style="padding:2px 8px;font-size:10px;float:right;margin-top:-4px">📱 Share QR</button>
+        </label>
+        <input type="text" id="sendHost" value="127.0.0.1"/>
+      </div>
+
+      <div class="form-group">
+        <label>Port</label>
+        <input type="number" id="sendPort" value="5000"/>
+      </div>
+
+      <button class="btn btn-primary" id="sendBtn" onclick="doSend()">
+        🔒 Encrypt &amp; Send
+      </button>
+
+      <div class="progress-wrap" id="sendProgress">
+        <div class="progress-bar-bg"><div class="progress-bar" id="sendBar"></div></div>
+        <div class="progress-info">
+          <span id="sendPct">0%</span>
+          <span id="sendSpeed"></span>
+        </div>
+        <div class="status-msg" id="sendMsg"></div>
+      </div>
+
+      <div class="hash-box" id="sendHash">
+        <div class="hash-label">Original File SHA-256</div>
+        <div class="hash-val" id="sendHashVal"></div>
+      </div>
+    </div>
+
+    <!-- RECEIVE PANEL -->
+    <div class="card" id="recvCard">
+      <div class="card-header">
+        <div class="card-icon recv">📥</div>
+        <div>
+          <div class="card-title">Receive File</div>
+          <div class="card-sub">Listen, receive &amp; decrypt</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Listen on Port</label>
+        <div class="row">
+          <input type="number" id="recvPort" value="5000"/>
+          <button class="btn btn-purple btn-sm" id="listenBtn" onclick="doListen()">▶ Listen</button>
+        </div>
+      </div>
+
+      <div class="progress-wrap" id="recvProgress">
+        <div class="progress-bar-bg"><div class="progress-bar" id="recvBar" style="background:linear-gradient(90deg,#8b5cf6,#6d28d9)"></div></div>
+        <div class="progress-info">
+          <span id="recvPct">0%</span>
+          <span id="recvSpeed"></span>
+        </div>
+        <div class="status-msg" id="recvMsg"></div>
+      </div>
+
+      <hr class="divider"/>
+
+      <div class="form-group">
+        <label>Decryption Password</label>
+        <input type="password" id="recvPass" placeholder="Enter the shared password"/>
+      </div>
+
+      <button class="btn btn-green" id="decryptBtn" onclick="doDecrypt()" disabled>
+        🔓 Decrypt File
+      </button>
+
+      <div class="download-section" id="downloadSection">
+        <div class="status-msg success" id="decryptMsg"></div>
+        <div class="hash-box visible" style="margin-top:10px">
+          <div class="hash-label">Decrypted File SHA-256</div>
+          <div class="hash-val" id="recvHashVal"></div>
+          <div class="integrity-badge" id="integrityBadge"></div>
+        </div>
+        <a id="downloadLink" href="#" class="btn btn-green" style="margin-top:12px;text-decoration:none">
+          ⬇ Download Decrypted File
+        </a>
+      </div>
+    </div>
+
+  </div><!-- /grid -->
+
+  <!-- HISTORY PANEL -->
+  <div class="card history-panel" style="margin-top: 20px; max-width: 900px; margin-left: auto; margin-right: auto;">
+    <div class="card-header" style="margin-bottom:10px">
+      <div class="card-icon">📜</div>
+      <div class="card-title">Transfer History</div>
+    </div>
+    <ul id="historyList" style="list-style:none; padding:0; margin:0; max-height: 120px; overflow-y:auto; font-size:13px; color:rgba(255,255,255,0.8)">
+      <li style="opacity:0.5; text-align:center; padding:10px">No transfers yet</li>
+    </ul>
+  </div>
+
+  <!-- LOG PANEL -->
+  <div class="log-panel">
+    <div class="log-header">
+      <div class="log-title"><div class="log-dot"></div> Live Event Log</div>
+      <button class="log-clear" onclick="clearLog()">Clear</button>
+    </div>
+    <div class="log-body" id="logBody">
+      <div class="log-entry"><span>[System]</span> SecureTransfer ready. AES-256-GCM encryption active.</div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<!-- QR CODE MODAL -->
+<div id="qrPopup" class="card" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%, -50%); z-index:9999; text-align:center; min-width: 250px;">
+  <h3 style="margin-top:0">Scan to connect</h3>
+  <canvas id="qrCanvas" style="margin: 10px auto; border-radius: 8px; padding: 10px; background: white;"></canvas>
+  <p style="font-size:12px; opacity:0.7; margin-bottom:15px">Make sure both devices are on the same Wi-Fi.</p>
+  <button class="btn btn-primary" style="width:100%" onclick="document.getElementById('qrPopup').style.display='none'">Close</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     APPLICATION LOGIC
+     ═══════════════════════════════════════════════════════════════════ -->
+<script>
+let pollTimer = null;
+let selectedFile = null;
+
+// ── Web Audio API Sounds ──────────────────────────────────────────────────
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+let audioCtx;
+function getAudioCtx() { if (!audioCtx) audioCtx = new AudioContext(); return audioCtx; }
+function playBeep(freq, type, duration, vol) {
+  try {
+    const ctx = getAudioCtx();
+    if (ctx.state === 'suspended') ctx.resume();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    gain.gain.setValueAtTime(vol, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + duration);
+  } catch(e){}
+}
+function playSendTone() { playBeep(880, 'square', 0.1, 0.05); setTimeout(()=>playBeep(1760, 'square', 0.2, 0.05), 100); }
+function playRecvTone() { playBeep(440, 'sine', 0.2, 0.1); setTimeout(()=>playBeep(880, 'sine', 0.3, 0.1), 200); }
+function playSuccessTone() { playBeep(523.25, 'sine', 0.1, 0.1); setTimeout(()=>playBeep(659.25, 'sine', 0.1, 0.1), 100); setTimeout(()=>playBeep(783.99, 'sine', 0.3, 0.1), 200); }
+function playErrorTone() { playBeep(150, 'sawtooth', 0.3, 0.2); setTimeout(()=>playBeep(100, 'sawtooth', 0.4, 0.2), 200); }
+
+// ── History & QR ──────────────────────────────────────────────────────────
+function addHistory(filename, type) {
+  const hl = document.getElementById('historyList');
+  if (hl.children.length === 1 && hl.children[0].innerText === 'No transfers yet') hl.innerHTML = '';
+  const li = document.createElement('li');
+  li.style.padding = '8px 0';
+  li.style.borderBottom = '1px solid rgba(255,255,255,0.1)';
+  const icon = type === 'send' ? '📤 Sent' : '📥 Rcvd';
+  const color = type === 'send' ? '#3b82f6' : '#8b5cf6';
+  const time = new Date().toLocaleTimeString();
+  li.innerHTML = `<span style="color:${color};font-weight:bold">${icon}</span> &nbsp; ${filename} <span style="float:right;opacity:0.5">${time}</span>`;
+  hl.prepend(li);
+}
+
+function showQR() {
+  const popup = document.getElementById('qrPopup');
+  popup.style.display = 'block';
+  const canvas = document.getElementById('qrCanvas');
+  // Use window location since this works dynamically for local IP or localtunnel!
+  QRCode.toCanvas(canvas, window.location.href, { width: 220, color: { dark: '#000000ff', light: '#ffffffff' } }, function (error) {
+    if (error) console.error(error);
+  });
+}
+
+// ── Drag & Drop ─────────────────────────────────────────────────────────────
+const dz = document.getElementById('dropzone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('dragover');
+  const f = e.dataTransfer.files[0];
+  if (f) { selectedFile = f; document.getElementById('fileName').textContent = f.name; }
+});
+function onFileSelected(input) {
+  selectedFile = input.files[0];
+  document.getElementById('fileName').textContent = selectedFile ? selectedFile.name : '';
+}
+
+// ── Send ─────────────────────────────────────────────────────────────────────
+async function doSend() {
+  if (!selectedFile) return alert('Please select a file first.');
+  const pass = document.getElementById('sendPass').value;
+  const host = document.getElementById('sendHost').value;
+  const port = document.getElementById('sendPort').value;
+  if (!pass || !host || !port) return alert('All fields are required.');
+
+  const fd = new FormData();
+  fd.append('file', selectedFile);
+  fd.append('password', pass);
+  fd.append('host', host);
+  fd.append('port', port);
+
+  setSendUI(true);
+  showProgress('send');
+  window.robotState = 'sending';
+  playSendTone();
+
+  const res = await fetch('/api/send', { method: 'POST', body: fd });
+  const data = await res.json();
+  if (!res.ok) { 
+    setMsg('sendMsg', data.error, 'error'); 
+    setSendUI(false); 
+    window.robotState = 'error';
+    playErrorTone();
+    setTimeout(() => { window.robotState = 'tracking'; }, 3000);
+    return; 
+  }
+
+  startPoll();
+}
+
+function setSendUI(busy) {
+  document.getElementById('sendBtn').disabled = busy;
+}
+
+// ── Listen ────────────────────────────────────────────────────────────────────
+async function doListen() {
+  const port = document.getElementById('recvPort').value;
+  await fetch('/api/reset/receive', { method: 'POST' });
+
+  showProgress('recv');
+  document.getElementById('listenBtn').disabled = true;
+  document.getElementById('decryptBtn').disabled = true;
+  document.getElementById('downloadSection').classList.remove('visible');
+
+  const fd = new FormData(); fd.append('port', port);
+  window.robotState = 'receiving';
+  playRecvTone();
+  const res = await fetch('/api/receive/start', { method: 'POST', body: fd });
+  const data = await res.json();
+  if (!res.ok) { 
+    setMsg('recvMsg', data.error, 'error'); 
+    document.getElementById('listenBtn').disabled = false; 
+    window.robotState = 'error';
+    playErrorTone();
+    setTimeout(() => { window.robotState = 'tracking'; }, 3000);
+    return; 
+  }
+
+  startPoll();
+}
+
+// ── Decrypt ───────────────────────────────────────────────────────────────────
+async function doDecrypt() {
+  const pass = document.getElementById('recvPass').value;
+  if (!pass) return alert('Enter the decryption password.');
+
+  const fd = new FormData(); fd.append('password', pass);
+  const res = await fetch('/api/decrypt', { method: 'POST', body: fd });
+  const data = await res.json();
+
+  if (!res.ok) {
+    setMsg('recvMsg', '❌ ' + data.error, 'error');
+    window.robotState = 'error';
+    playErrorTone();
+    setTimeout(() => { window.robotState = 'tracking'; }, 3000);
+    return;
+  }
+
+  window.robotState = 'success';
+  playSuccessTone();
+  addHistory(data.filename, 'receive');
+  setTimeout(() => { window.robotState = 'tracking'; }, 4000);
+
+  document.getElementById('downloadSection').classList.add('visible');
+  document.getElementById('decryptMsg').textContent = `✅ Decrypted: ${data.filename}`;
+  document.getElementById('recvHashVal').textContent = data.sha256_hash;
+  const badge = document.getElementById('integrityBadge');
+  if (data.sha256_match) {
+    badge.textContent = '✓ Integrity Verified';
+    badge.className = 'integrity-badge ok';
+  } else {
+    badge.textContent = '✗ Hash Mismatch!';
+    badge.className = 'integrity-badge fail';
+  }
+  document.getElementById('downloadLink').href = '/api/download/' + encodeURIComponent(data.filename);
+}
+
+// ── Polling ───────────────────────────────────────────────────────────────────
+function startPoll() {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(pollStatus, 800);
+}
+
+async function pollStatus() {
+  const res = await fetch('/api/status');
+  const s = await res.json();
+
+  // Send state
+  const ss = s.send;
+  updateBar('sendBar', 'sendPct', 'sendSpeed', ss.progress, ss.speed);
+  if (ss.message) setMsg('sendMsg', ss.message, ss.status === 'error' ? 'error' : ss.status === 'done' ? 'success' : '');
+  if (ss.status === 'done') {
+    setSendUI(false);
+    if (window.robotState === 'sending') {
+      window.robotState = 'success';
+      playSuccessTone();
+      addHistory(selectedFile ? selectedFile.name : 'Unknown File', 'send');
+      setTimeout(() => { window.robotState = 'tracking'; }, 4000);
+    }
+    if (ss.hash) { document.getElementById('sendHashVal').textContent = ss.hash; document.getElementById('sendHash').classList.add('visible'); }
+  }
+  if (ss.status === 'error') {
+    setSendUI(false);
+    if (window.robotState === 'sending') {
+      window.robotState = 'error';
+      playErrorTone();
+      setTimeout(() => { window.robotState = 'tracking'; }, 3000);
+    }
+  }
+
+  // Receive state
+  const rs = s.receive;
+  updateBar('recvBar', 'recvPct', 'recvSpeed', rs.progress, rs.speed);
+  if (rs.message) setMsg('recvMsg', rs.message, rs.status === 'error' ? 'error' : rs.status === 'done' ? 'success' : '');
+  if (rs.status === 'done') {
+    document.getElementById('listenBtn').disabled = false;
+    document.getElementById('decryptBtn').disabled = false;
+    if (window.robotState === 'receiving') window.robotState = 'tracking'; // ready to decrypt
+  }
+  if (rs.status === 'error') {
+    document.getElementById('listenBtn').disabled = false;
+    if (window.robotState === 'receiving') {
+      window.robotState = 'error';
+      playErrorTone();
+      setTimeout(() => { window.robotState = 'tracking'; }, 3000);
+    }
+  }
+
+  // Log
+  updateLog(s.log);
+
+  // Stop polling if both sides idle/done/error
+  const done = ['idle','done','error'];
+  if (done.includes(ss.status) && done.includes(rs.status)) {
+    clearInterval(pollTimer); pollTimer = null;
+  }
+}
+
+function updateBar(barId, pctId, speedId, pct, speed) {
+  document.getElementById(barId).style.width = pct + '%';
+  document.getElementById(pctId).textContent = pct + '%';
+  document.getElementById(speedId).textContent = speed ? fmtSpeed(speed) : '';
+}
+
+function showProgress(side) {
+  document.getElementById(side === 'send' ? 'sendProgress' : 'recvProgress').classList.add('visible');
+}
+
+function setMsg(id, txt, cls) {
+  const el = document.getElementById(id);
+  el.textContent = txt;
+  el.className = 'status-msg' + (cls ? ' ' + cls : '');
+}
+
+let lastLogLen = 0;
+function updateLog(logs) {
+  if (!logs || logs.length === lastLogLen) return;
+  lastLogLen = logs.length;
+  const body = document.getElementById('logBody');
+  body.innerHTML = logs.map(l => {
+    const m = l.match(/^\[(\d+:\d+:\d+)\] (.+)$/);
+    return m ? `<div class="log-entry"><span>[${m[1]}]</span> ${m[2]}</div>` : `<div class="log-entry">${l}</div>`;
+  }).join('');
+  body.scrollTop = body.scrollHeight;
+}
+
+async function clearLog() {
+  document.getElementById('logBody').innerHTML = '<div class="log-entry"><span>[System]</span> Log cleared.</div>';
+  lastLogLen = 0;
+}
+
+function fmtSpeed(bps) {
+  if (bps < 1024) return bps.toFixed(0) + ' B/s';
+  if (bps < 1048576) return (bps/1024).toFixed(1) + ' KB/s';
+  return (bps/1048576).toFixed(1) + ' MB/s';
+}
+</script>
+</body>
+</html>
