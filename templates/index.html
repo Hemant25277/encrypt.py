@@ -839,12 +839,16 @@ header { animation: fadeSlideUp 0.5s ease-out both; }
 
 </div><!-- /container -->
 
+<!-- QR CODE MODAL OVERLAY -->
+<div id="qrOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:9998; backdrop-filter:blur(3px);" onclick="document.getElementById('qrOverlay').style.display='none'; document.getElementById('qrPopup').style.display='none'"></div>
+
 <!-- QR CODE MODAL -->
 <div id="qrPopup" class="card" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%, -50%); z-index:9999; text-align:center; min-width: 250px;">
+  <button onclick="document.getElementById('qrOverlay').style.display='none'; document.getElementById('qrPopup').style.display='none'" style="position:absolute; top:10px; right:15px; background:transparent; border:none; color:white; font-size:24px; cursor:pointer; opacity:0.7; padding:0;">&times;</button>
   <h3 style="margin-top:0">Scan to connect</h3>
   <canvas id="qrCanvas" style="margin: 10px auto; border-radius: 8px; padding: 10px; background: white;"></canvas>
   <p style="font-size:12px; opacity:0.7; margin-bottom:15px">Make sure both devices are on the same Wi-Fi.</p>
-  <button class="btn btn-primary" style="width:100%" onclick="document.getElementById('qrPopup').style.display='none'">Close</button>
+  <button class="btn btn-primary" style="width:100%" onclick="document.getElementById('qrOverlay').style.display='none'; document.getElementById('qrPopup').style.display='none'">Close</button>
 </div>
 
 <!-- ═══════════════════════════════════════════════════════════════════
@@ -895,6 +899,8 @@ function addHistory(filename, type) {
 
 function showQR() {
   const popup = document.getElementById('qrPopup');
+  const overlay = document.getElementById('qrOverlay');
+  overlay.style.display = 'block';
   popup.style.display = 'block';
   const canvas = document.getElementById('qrCanvas');
   // Use window location since this works dynamically for local IP or localtunnel!
